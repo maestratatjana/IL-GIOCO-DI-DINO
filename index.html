@@ -415,7 +415,7 @@ const GNAME = {1:'Il gioco di Dino 1 · il fiore più grande (entro 10)', 2:'Il 
   6:'Il gioco di Dino 7 · Dino ha ragione? vero o falso (entro 10)', 8:'Il gioco di Dino 8 · i numeri grandi > < = (entro 40)'};
 function formUrl(){
   const punti = `${firstOk}/${ROUNDS} giuste al primo colpo` + (mistakes.length ? ` · sbagliati: ${mistakes.join('; ')}` : '');
-  const pairs = [[F_ALUNNO,'Alunno '+alunno],[F_GIOCO,GNAME[level]],[F_PUNTI,punti],[F_ERRORI,String(errors)]];
+  const pairs = [[F_ALUNNO, alunno==='PROVA' ? 'Prova maestra' : 'Alunno '+alunno],[F_GIOCO,GNAME[level]],[F_PUNTI,punti],[F_ERRORI,String(errors)]];
   return FORM+'?'+pairs.map(([k,v])=>k+'='+encodeURIComponent(v)).join('&')+'&submit=Submit';
 }
 function finish(){
@@ -425,14 +425,21 @@ function finish(){
   document.getElementById('result').innerHTML = `${prova?'<b>PROVA</b>':'ALUNNO <b>'+alunno+'</b>'}<br>GIOCO ${GNUM[level]}: ${firstOk} SU ${ROUNDS} AL PRIMO COLPO`;
   const send = document.getElementById('send'), msg = document.getElementById('sendMsg');
   msg.textContent = '';
-  if(prova){ send.style.display='none'; msg.textContent = 'PROVA DELLA MAESTRA: I RISULTATI NON VENGONO CONSEGNATI.'; }
-  else { send.style.display=''; send.href = formUrl(); send.textContent = 'CONSEGNA ALLA MAESTRA'; send.classList.remove('sent'); }
+  send.style.display=''; send.href = formUrl(); send.textContent = 'CONSEGNA ALLA MAESTRA'; send.classList.remove('sent');
+  if(prova) msg.textContent = 'PROVA DELLA MAESTRA: NEL FOGLIO DELLE RISPOSTE COMPARIRÀ COME "PROVA MAESTRA".';
   beep([523,659,784,1046,1318],0.14,'triangle');
 }
-document.getElementById('send').onclick = ()=>{
-  const send = document.getElementById('send');
-  setTimeout(()=>{ send.textContent = 'CONSEGNATO!'; send.classList.add('sent'); }, 50);
-  document.getElementById('sendMsg').textContent = 'Si è aperta una pagina che dice che la risposta è stata registrata: puoi chiuderla.';
+document.getElementById('send').onclick = (e)=>{
+  e.preventDefault();
+  const send = document.getElementById('send'), msg = document.getElementById('sendMsg');
+  if(send.classList.contains('sent') || send.dataset.busy) return;
+  send.dataset.busy = '1'; send.textContent = 'INVIO...';
+  if(navigator.onLine===false){ delete send.dataset.busy; send.textContent='RIPROVA'; msg.textContent='Manca la connessione a internet: tocca di nuovo per consegnare.'; return; }
+  const url = formUrl();
+  const ok = ()=>{ delete send.dataset.busy; send.textContent = 'CONSEGNATO!'; send.classList.add('sent'); msg.textContent = ''; };
+  const img = new Image(); img.onload = ok; img.onerror = ok; img.src = url;
+  const fr = document.createElement('iframe'); fr.style.display='none'; fr.src = url; document.body.appendChild(fr);
+  setTimeout(ok, 2500);
 };
 
 /* ---------- disegni nuovi ---------- */
